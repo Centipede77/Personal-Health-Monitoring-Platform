@@ -1,0 +1,43 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: health_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: health_platform
+      POSTGRES_USER: health_user
+      POSTGRES_PASSWORD: health_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: health_mosquitto
+    restart: unless-stopped
+    ports:
+      - "1883:1883"
+      - "9001:9001"
+    volumes:
+      - ./infrastructure/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf
+
+  backend:
+    build: ./backend
+    container_name: health_backend
+    restart: unless-stopped
+    depends_on:
+      - postgres
+      - mosquitto
+    ports:
+      - "8000:8000"
+
+  simulator:
+    build: ./simulator
+    container_name: health_simulator
+    restart: unless-stopped
+    depends_on:
+      - mosquitto
+
+volumes:
+  postgres_data:
